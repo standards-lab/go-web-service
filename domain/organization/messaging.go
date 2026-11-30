@@ -56,7 +56,7 @@ func (s *store) raiseStored(ctx context.Context, tx *sqlate.Tx, q *event.Queue, 
 	if err != nil {
 		return fmt.Errorf("the organization %s after its change: %w", id, err)
 	}
-	kind.Raise(q, id, o)
+	kind.Raise(q, id, o, event.RaiseOptions{})
 	return nil
 }
 
@@ -67,6 +67,6 @@ func raiseUploaded(q *event.Queue, organizationID string, f blobfs.File) error {
 	LogoUploaded.Raise(q, f.ID, LogoUploadedData{
 		FileID: f.ID, OrganizationID: organizationID, ContentType: f.ContentType,
 		Size: *f.Size, ETag: *f.ETag, Version: f.Version,
-	})
+	}, event.RaiseOptions{})
 	return nil
 }

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE description="Build and start the observability profile (collector, Loki, Tempo, Mimir, Grafana), wait for health, and poll Mimir until it answers a query"
+set -e
+docker compose --profile observability up -d --wait --build otel-collector loki tempo mimir grafana
+for i in $(seq 1 30); do
+  curl -sf "http://127.0.0.1:${MIMIR_PORT:-9009}/prometheus/api/v1/query?query=vector(1)" >/dev/null && exit 0
+  sleep 1
+done
+echo "mimir did not become queryable within 30s" >&2
+exit 1

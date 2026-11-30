@@ -133,7 +133,7 @@ func (s *store) delete(ctx context.Context, id string, version int64) error {
 		if _, err := s.deleteGuard.Run(ctx, tx, version, query.Args{"id": id}); err != nil {
 			return struct{}{}, err
 		}
-		OrganizationDeleted.Raise(q, id, OrganizationDeletedData{OrganizationID: id, Version: version})
+		OrganizationDeleted.Raise(q, id, OrganizationDeletedData{OrganizationID: id, Version: version}, event.RaiseOptions{})
 		return struct{}{}, nil
 	}), nil)
 	return err

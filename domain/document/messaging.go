@@ -65,7 +65,7 @@ func raiseDirectory(q *event.Queue, kind event.EventKind[DirectoryData], organiz
 	if d.ID == root {
 		data.ParentID, data.Name = nil, "/"
 	}
-	kind.Raise(q, d.ID, data)
+	kind.Raise(q, d.ID, data, event.RaiseOptions{})
 }
 
 func (s *store) raiseMarked(ctx context.Context, tx *sqlate.Tx, q *event.Queue, organizationID, id string) error {
@@ -73,7 +73,7 @@ func (s *store) raiseMarked(ctx context.Context, tx *sqlate.Tx, q *event.Queue, 
 	if err != nil {
 		return fmt.Errorf("the directory %s after its mark: %w", id, err)
 	}
-	DirectoryDeleted.Raise(q, id, DirectoryDeletedData{DirectoryID: id, OrganizationID: organizationID, Version: d.Version})
+	DirectoryDeleted.Raise(q, id, DirectoryDeletedData{DirectoryID: id, OrganizationID: organizationID, Version: d.Version}, event.RaiseOptions{})
 	return nil
 }
 
@@ -81,12 +81,12 @@ func (s *store) emitUploaded(ctx context.Context, tx *sqlate.Tx, organizationID 
 	if f.Size == nil || f.ETag == nil {
 		return fmt.Errorf("file %s completed without its size or entity tag", f.ID)
 	}
-	return s.emit(ctx, tx, func(q *event.Queue) { FileUploaded.Raise(q, f.ID, fileData(organizationID, f)) })
+	return s.emit(ctx, tx, func(q *event.Queue) { FileUploaded.Raise(q, f.ID, fileData(organizationID, f), event.RaiseOptions{}) })
 }
 
 func (s *store) emitDeleted(ctx context.Context, tx *sqlate.Tx, organizationID string, f blobfs.File) error {
 	return s.emit(ctx, tx, func(q *event.Queue) {
-		FileDeleted.Raise(q, f.ID, FileDeletedData{FileID: f.ID, OrganizationID: organizationID, Version: f.Version})
+		FileDeleted.Raise(q, f.ID, FileDeletedData{FileID: f.ID, OrganizationID: organizationID, Version: f.Version}, event.RaiseOptions{})
 	})
 }
 

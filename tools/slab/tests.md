@@ -1,13 +1,14 @@
 # Tests
 
-slab's tests are black-box, each in its package's `<pkg>_test` package, and run in the unit tier
-inside `mise run check`: they touch no running service, broker, or Grafana. Each test's and
-subtest's name states what it proves; this page holds the reasoning the names can't carry.
+slab's tests are black-box, each in its package's `test/` directory as the `<pkg>_test` package,
+and run in the unit tier inside `mise run check`: they touch no running service, broker, or
+Grafana. Each test's and subtest's name states what it proves; this page holds the reasoning the
+names can't carry.
 
 ## The composition root
 
-`internal/app/graph_test.go` builds the graph without starting it, so it needs nothing running:
-the broker, service, and grafana up nodes only bind clients, which the lifecycle's Start
+`internal/app/test/graph_test.go` builds the graph without starting it, so it needs nothing
+running: the broker, service, and grafana up nodes only bind clients, which the lifecycle's Start
 connects or probes. It checks that each `Nodes` field names its node (the name lowercased,
 spaces ignored, so `GrafanaUp` holds "grafana up"), and that every leaf of the App's own tree,
 not a copied list, builds, from the nodes its path declares, a System that drops no `After` and
@@ -22,8 +23,8 @@ layer table, and a second test runs it against fixtures that break it, so it is 
 The direct command families run against `service`, a fake that answers every request with one
 canned reply, a problem document for an error status, and records what it received. A test that
 needs color runs on `internal/termtest`'s terminal: under `go test` the process's stdout is never
-one. termtest's own test lives beside it rather than in `style`, because a root-level package's
-tests import nothing under `internal/`.
+one. termtest's own test lives in `internal/termtest/test/` rather than in `style`'s, because a
+root-level package's tests import nothing under `internal/`.
 
 ## Scenarios
 

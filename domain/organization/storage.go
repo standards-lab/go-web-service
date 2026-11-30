@@ -92,7 +92,7 @@ func (s *store) deleteLogo(ctx context.Context, organizationID string) error {
 		if err != nil {
 			return blobfs.File{}, err
 		}
-		LogoDeleted.Raise(q, deleting.ID, LogoDeletedData{FileID: deleting.ID, OrganizationID: organizationID, Version: deleting.Version})
+		LogoDeleted.Raise(q, deleting.ID, LogoDeletedData{FileID: deleting.ID, OrganizationID: organizationID, Version: deleting.Version}, event.RaiseOptions{})
 		return deleting, nil
 	}), nil)
 	if err != nil {

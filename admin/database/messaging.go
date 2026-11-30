@@ -31,7 +31,7 @@ type Recorder = event.Recorder[*sqlate.Tx]
 func OnReset(db *sqlate.DB, events *Recorder) func(ctx context.Context, state string) error {
 	return func(ctx context.Context, state string) error {
 		_, err := db.Transact(ctx, events.Emit(ctx, func(_ *sqlate.Tx, q *event.Queue) (struct{}, error) {
-			StateReset.Raise(q, state, state)
+			StateReset.Raise(q, state, state, event.RaiseOptions{})
 			return struct{}{}, nil
 		}), nil)
 		return err

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Start an isolated compose stack on its own ports, run the integration tier against it, print the stack's logs on a failure, and tear it down with its volumes"
+set -e
+export COMPOSE_PROJECT_NAME=go-web-service-integration POSTGRES_PORT=5433 AZURITE_BLOB_PORT=10001 NATS_PORT=4223
+trap 'rc=$?; [ $rc -eq 0 ] || docker compose logs; docker compose down -v; exit $rc' EXIT
+docker compose up -d --wait --build
+APP_DATABASE_PORT=5433 APP_STORAGE_ENDPOINT=http://127.0.0.1:10001/devstoreaccount1 APP_NATS_URL=nats://127.0.0.1:4223 go test -race -count=1 -tags integration ./integration/

@@ -1,17 +1,19 @@
 # Tests
 
-Tests are black-box: each lives in its package's `<pkg>_test` package and drives the exported
-API. golangci-lint's `testpackage` enforces it; the one white-box file allowed is
-`export_test.go`, which only exports a clock or probe hook the API cannot reach.
+Tests are black-box: each lives in its package's `test/` directory as the `<pkg>_test` package
+and drives the exported API. golangci-lint's `testpackage` enforces it; the one white-box file
+allowed is `export_test.go`, which only exports a clock or probe hook the API cannot reach. A
+test that reads a file the module ships, such as `config.json`, finds it under
+`internal/roottest`'s `Dir`, never through a `../` path.
 
-Two tiers. The unit tier, `mise run test`, runs on every pull request inside `mise run check`
-and touches no service, network, or disk: a package that runs SQL proves it over sqlate's
-scripted driver, and one that stores objects over go-storage's fake. The integration tier,
-`mise run integration`, runs the composed service black-box through its API against the compose
-stack, in CI on every merge to main and on demand from the Actions tab, below the unit tier's
-per-pull-request rate by design; a release is cut only from a main whose run has passed.
+Two tiers. The unit tier runs on every pull request inside `mise run check` and touches no
+service, network, or disk: a package that runs SQL proves it over sqlate's scripted driver, and
+one that stores objects over go-storage's fake. The integration tier, `mise run integration`,
+runs the composed service black-box through its API against the compose stack, in CI on every
+merge to main and on demand from the Actions tab, below the unit tier's per-pull-request rate by
+design; a release is cut only from a main whose run has passed.
 
-The unit tier proves the composition root without a live engine. `internal/app/graph_test.go`
+The unit tier proves the composition root without a live engine. `internal/app/test/graph_test.go`
 builds the graph without starting it and checks what the root owns: each node named by its
 `Nodes` field, a Build of `App.Roots` building exactly what a real Run builds (compared by node
 handle), the server alone in the top layer, the reactors group's members, the inferred readiness
@@ -41,7 +43,7 @@ for an outage. go-web-sdk's `webtest` drives the service through its API; beneat
 database, and `integration.Subscribe` reads the service's stream ([Adding an
 event](messaging.md#adding-an-event)). `sweep_metrics_test.go` points the service's OTLP exporter at a
 gRPC receiver in the test and reads the sweep's metrics from what it exports. The unit tier's
-`internal/app/sweep_metrics_test.go` proves each outcome, the backlog gauge per reclaimer, and
+`internal/app/test/sweep_metrics_test.go` proves each outcome, the backlog gauge per reclaimer, and
 the `"sweep pass failed"` record, reporting passes to the sweep metrics node's hook under a
 manual reader through `internal/apptest`'s fixtures. A failing test prints each service process's
 output, so a 500 comes with the service's own record of it. The service adds only its configuration and state control through

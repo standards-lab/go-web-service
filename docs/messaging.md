@@ -121,11 +121,11 @@ event commits in the activation's transaction that follows.
    service](../README.md#adding-a-service)).
 3. **Test it.** In the unit tier the domain's service is built over sqlate's scripted driver
    with go-messaging's recorder over its Postgres outbox, its id and time fixed (`recorder` in
-   `domain/document/database_test.go`, stamped by `internal/outboxtest`). The outbox insert is
+   `domain/document/test/database_test.go`, stamped by `internal/outboxtest`). The outbox insert is
    one recorded statement, so a test asserts it runs once, between the completion and its
    commit, decodes it to check the type, subject, and data (`outboxtest.Decode` and
    `outboxtest.Want`), and scripts a refused insert to prove the command rolls back with no
-   event committed (`outboxtest.Committed`; `domain/document/messaging_test.go`). In the
+   event committed (`outboxtest.Committed`; `domain/document/test/messaging_test.go`). In the
    integration tier, `integration.Subscribe` binds the stream for the kind's type before the
    command runs and returns a `Stream`, and
    `Stream.Await` waits for the event about a subject. Absence cannot be awaited, so a test

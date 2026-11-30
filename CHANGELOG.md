@@ -179,7 +179,7 @@ accumulate under [Unreleased] until the first cut.
   overlay.
 - Filter operators on the collection read, `field[op]=value`, and membership from a repeated
   parameter; a malformed filter value answers 400.
-- `sqlint.toml` and the `sqlint` tool: `mise run lint` and CI lint the SQL files.
+- `sqlint.toml` and the `sqlint` tool: the check and CI lint the SQL files.
 - The observability compose profile (`mise run otel:up`/`otel:down`): an OpenTelemetry Collector
   alongside a local Loki, Tempo, and Mimir stack and Grafana, provisioned with cross-linked
   datasources (log-to-trace, trace-to-logs, trace-to-metrics, and exemplars once something emits
@@ -199,6 +199,28 @@ accumulate under [Unreleased] until the first cut.
 
 ### Changed
 
+- Pins: go-core v0.14.0, from v0.12.0, go-web-sdk v0.20.0, from v0.18.0, go-messaging/nats
+  v0.9.0, from v0.3.0, and sqlate v0.8.0 with sqlate/postgres v0.9.0, from v0.7.0 and
+  postgres/v0.8.0, in both modules. In the base module, go-messaging v0.9.0 with postgres/v0.7.0,
+  from v0.3.0 and postgres/v0.4.0, go-database v0.13.0, from v0.12.0, blobfs/postgres v0.6.1,
+  from v0.6.0, sqlate/sqlint v0.5.0, from v0.4.0, and nats.go v1.56.0, from v1.55.0. CI's
+  jdx/mise-action v5.4.0, from v5.2.10, and the compose images Grafana 13.3.2, Loki 3.7.11,
+  Mimir 3.2.7, and opentelemetry-collector-contrib 0.166.0, from 13.3.1, 3.7.10, 3.2.6, and
+  0.165.0. Their own changes are in their CHANGELOGs.
+- Every event is raised with go-core v0.13.0's trailing `event.RaiseOptions` empty, so it carries
+  no extension attributes, as before; the events are unchanged.
+- Each package's unit tests sit in its `test/` directory as an external test package
+  (`<pkg>/test/*_test.go`), in both modules; `integration/` stays. A test that reads a file the
+  module ships finds the module's root through the new `internal/roottest`. No behavior changes.
+- The check runs as step scripts in `scripts/check/` (`go.sh`, `sqlint.sh`, `lints.sh`), which
+  `mise run check` runs in turn. `mise run build` builds `bin/server` and `bin/slab`.
+- Agent tasks live in `.agent/mise-tasks/`, loaded only by the `agent` profile (`mise.agent.toml`,
+  under `MISE_ENV=agent`): one task per check step, and `test`, `vet`, and `lint`, which are no
+  longer a person's tasks. A person's tasks are `check`, `currency`, `upgrade`, `build`, `fmt`,
+  `tidy`, `serve`, `integration`, `slab`, and the `db:`, `otel:`, and `stack:` tasks.
+- `currency` and `upgrade` run `scripts/currency.sh`, the script go-messaging and go-ai share, in
+  its `report` and `upgrade` modes; `upgrade` also moves the workflows' action pins, image tags,
+  and Dockerfile pins and skips a pin the `HOLDS` list in `mise.toml` names.
 - Pins: go-web-sdk v0.18.0, from v0.17.0, sqlate/postgres v0.8.0, from v0.7.0, and
   go-messaging/postgres v0.4.0, from v0.3.0. Their own changes are in their CHANGELOGs.
 - Pins: go-core v0.12.0, from v0.11.0, go-web-sdk v0.17.0, from v0.16.0, sqlate v0.7.0 with

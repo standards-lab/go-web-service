@@ -1,6 +1,6 @@
 # Mimir, the observability profile's metrics backend.
 # See compose/README.md
-FROM grafana/mimir:3.2.6
+FROM grafana/mimir:3.2.7
 
 COPY mimir.yaml /etc/mimir/mimir.yaml
 

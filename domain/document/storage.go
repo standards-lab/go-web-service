@@ -189,7 +189,7 @@ func (s *store) deleteDirectory(ctx context.Context, organizationID, id string, 
 		if err := s.storage.FS.Directories.Delete(ctx, tx, id, bfdata.VersionOptions{Version: version}); err != nil {
 			return struct{}{}, err
 		}
-		DirectoryDeleted.Raise(q, id, DirectoryDeletedData{DirectoryID: id, OrganizationID: organizationID, Version: version})
+		DirectoryDeleted.Raise(q, id, DirectoryDeletedData{DirectoryID: id, OrganizationID: organizationID, Version: version}, event.RaiseOptions{})
 		return struct{}{}, nil
 	}), nil)
 	return err
@@ -308,7 +308,7 @@ func (s *store) moveFile(ctx context.Context, organizationID, id string, version
 		if err != nil {
 			return blobfs.File{}, err
 		}
-		FileMoved.Raise(q, file.ID, fileData(organizationID, file))
+		FileMoved.Raise(q, file.ID, fileData(organizationID, file), event.RaiseOptions{})
 		return file, nil
 	}), nil)
 	return Identity{ID: file.ID, Version: file.Version}, err

@@ -211,7 +211,7 @@ accumulate under [Unreleased] until the first cut.
   no extension attributes, as before; the events are unchanged.
 - Each package's unit tests sit in its `test/` directory as an external test package
   (`<pkg>/test/*_test.go`), in both modules; `integration/` stays. A test that reads a file the
-  module ships finds the module's root through the new `internal/roottest`. No behavior changes.
+  module ships finds it from the module's root, never through a `../` path. No behavior changes.
 - The check runs as step scripts in `scripts/check/` (`go.sh`, `sqlint.sh`, `lints.sh`), which
   `mise run check` runs in turn. `mise run build` builds `bin/server` and `bin/slab`.
 - Agent tasks live in `.agent/mise-tasks/`, loaded only by the `agent` profile (`mise.agent.toml`,

@@ -1,6 +1,8 @@
 package config_test
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -12,7 +14,6 @@ import (
 	"github.com/standards-lab/go-core/logging"
 	"github.com/standards-lab/go-web-service/internal/config"
 	"github.com/standards-lab/go-web-service/internal/config/configtest"
-	"github.com/standards-lab/go-web-service/internal/roottest"
 )
 
 func TestConfig_MergeOverlaysSetFields(t *testing.T) {
@@ -290,7 +291,7 @@ func TestConfig_FinalizeRequiresDatabaseName(t *testing.T) {
 func TestConfig_ShippedFilesLoad(t *testing.T) {
 	t.Setenv("SHIPPED_ENV", "local")
 	cfg, err := libconfig.Load[config.Config](libconfig.Options{
-		Dir:         roottest.Dir(t, "config.json", "config.local.json", "secrets.example.json"),
+		Dir:         moduleRoot(t, "config.json", "config.local.json", "secrets.example.json"),
 		EnvVar:      "SHIPPED_ENV",
 		SecretsName: "secrets.example.json",
 	})
@@ -306,7 +307,7 @@ func TestConfig_ShippedFilesLoad(t *testing.T) {
 }
 
 func TestConfig_BaseStorageBoundsFitTheServer(t *testing.T) {
-	cfg, err := libconfig.Load[config.Config](libconfig.Options{Dir: roottest.Dir(t, "config.json", "secrets.example.json"), SecretsName: "secrets.example.json"})
+	cfg, err := libconfig.Load[config.Config](libconfig.Options{Dir: moduleRoot(t, "config.json", "secrets.example.json"), SecretsName: "secrets.example.json"})
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -382,7 +383,7 @@ func TestConfig_FinalizeNamesInvalidMessagingBlocks(t *testing.T) {
 }
 
 func TestConfig_BaseMessaging(t *testing.T) {
-	cfg, err := libconfig.Load[config.Config](libconfig.Options{Dir: roottest.Dir(t, "config.json", "secrets.example.json"), SecretsName: "secrets.example.json"})
+	cfg, err := libconfig.Load[config.Config](libconfig.Options{Dir: moduleRoot(t, "config.json", "secrets.example.json"), SecretsName: "secrets.example.json"})
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -393,4 +394,33 @@ func TestConfig_BaseMessaging(t *testing.T) {
 	if n.Stream != "WEB_SERVICE" || n.Prefix != "web-service" || n.Owner == nil || !*n.Owner || n.URL != "nats://127.0.0.1:4222" {
 		t.Errorf("nats = %+v, want the owned WEB_SERVICE stream under web-service on the local server", n)
 	}
+}
+
+func moduleRoot(t *testing.T, files ...string) string {
+	t.Helper()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := wd
+	for {
+		_, err := os.Stat(filepath.Join(root, "go.mod"))
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+		parent := filepath.Dir(root)
+		if parent == root {
+			t.Fatalf("no go.mod at or above %s", wd)
+		}
+		root = parent
+	}
+	for _, f := range files {
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(f))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
 }

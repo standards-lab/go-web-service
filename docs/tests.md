@@ -3,8 +3,9 @@
 Tests are black-box: each lives in its package's `test/` directory as the `<pkg>_test` package
 and drives the exported API. golangci-lint's `testpackage` enforces it; the one white-box file
 allowed is `export_test.go`, which only exports a clock or probe hook the API cannot reach. A
-test that reads a file the module ships, such as `config.json`, finds it under
-`internal/roottest`'s `Dir`, never through a `../` path.
+test that reads a file the module ships, such as `config.json`, finds it from the module's root,
+the directory of the nearest `go.mod`, and fails when the file is missing, never through a `../`
+path (`moduleRoot` in `internal/config/test/config_test.go`).
 
 Two tiers. The unit tier runs on every pull request inside `mise run check` and touches no
 service, network, or disk: a package that runs SQL proves it over sqlate's scripted driver, and

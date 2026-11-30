@@ -32,8 +32,8 @@ mise. `serve`'s full command also needs a shell that understands `/dev/tcp` (bas
 `check`, `upgrade`, and `build` run in each module `GO_MODULES` lists in `mise.toml` (`.` and
 `tools/slab`); `tidy` runs in the root module. The check stops at the first Go or sqlint
 failure; its `go test` runs the unit tier only, the integration tier staying behind its build
-tag, while vet, fix, and lint read the integration suite too (`-tags integration`). `lint-context` and `lint-references` both run before either fails the
-check. slab is its own module so go-cli-sdk, `golang.org/x/term`, and `golang.org/x/sys` never
+tag, while vet, fix, and lint read the integration suite too (`-tags integration`).
+`lint-context` and `lint-references` both run before either fails the check. slab is its own module so go-cli-sdk, `golang.org/x/term`, and `golang.org/x/sys` never
 enter `cmd/server`'s dependency graph; its task runs from `tools/slab` rather than passing through
 at the root, so a clone without a `go.work` still resolves slab's dependencies against the
 published releases.

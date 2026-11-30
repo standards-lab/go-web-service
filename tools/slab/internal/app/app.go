@@ -67,7 +67,7 @@ func (a *App) Run(ctx context.Context, args []string) int {
 // field, its words lowercased and spaced, so LifecycleConfig holds
 // "lifecycle config", the name the dispatcher labels its errors with, and
 // NATSStream holds "nats stream"; the field names the node, and no comment
-// repeats it. graph_test.go checks that rule with go-core's
+// repeats it. test/graph_test.go checks that rule with go-core's
 // graphtest.CheckNames.
 type Nodes struct {
 	LifecycleConfig *graph.Node[lifecycle.Config]

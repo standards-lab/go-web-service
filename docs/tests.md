@@ -3,28 +3,28 @@
 Tests are black-box: each lives in its package's `test/` directory as the `<pkg>_test` package
 and drives the exported API. golangci-lint's `testpackage` enforces it; the one white-box file
 allowed is `export_test.go`, which only exports a clock or probe hook the API cannot reach. A
-test that reads a file the module ships, such as `config.json`, finds it from the module's root,
-the directory of the nearest `go.mod`, and fails when the file is missing, never through a `../`
-path (`moduleRoot` in `internal/config/test/config_test.go`).
+test that reads a file the module ships, such as `config.json`, resolves it from the module's
+root, the directory of the nearest `go.mod`, never through a `../` path, and fails when the file
+is missing (`moduleRoot` in `internal/config/test/config_test.go`).
 
 Two tiers. The unit tier runs on every pull request inside `mise run check` and touches no
-service, network, or disk: a package that runs SQL proves it over sqlate's scripted driver, and
-one that stores objects over go-storage's fake. The integration tier, `mise run integration`,
+service or network, and reads from disk only the files the module ships: a package that runs SQL
+proves it over sqlate's scripted driver, and one that stores objects over go-storage's fake. The integration tier, `mise run integration`,
 runs the composed service black-box through its API against the compose stack, in CI on every
 merge to main and on demand from the Actions tab, below the unit tier's per-pull-request rate by
 design; a release is cut only from a main whose run has passed.
 
-The unit tier proves the composition root without a live engine. `internal/app/test/graph_test.go`
-builds the graph without starting it and checks what the root owns: each node named by its
-`Nodes` field, a Build of `App.Roots` building exactly what a real Run builds (compared by node
-handle), the server alone in the top layer, the reactors group's members, the inferred readiness
-checks in their order, telemetry beneath every participant, the connections in one layer below
-the schema and the schema below the reactors, the root set dropping no order, and each
-participant held by one node. Each placement guard is a function returning an error that carries
-the System's layer table; a test runs it against the App's own roots, and a second case runs it
-against a fixture that breaks it, so the guard is shown to fail. A test that needs a database
-that never answers, or that refuses every connection, listens on a loopback port that accepts
-and stays silent, or closes each connection, in place of the engine.
+The unit tier proves the composition root without a live engine.
+`internal/app/test/graph_test.go` builds the graph without starting it and checks what the root
+owns: each node named by its `Nodes` field, a Build of `App.Roots` building exactly what a real
+Run builds (compared by node handle), the server alone in the top layer, the reactors group's
+members, the inferred readiness checks in their order, telemetry beneath every participant, the
+connections in one layer below the schema and the schema below the reactors, the root set
+dropping no order, and each participant held by one node. Each placement guard is a function
+returning an error that carries the System's layer table; a test runs it against the App's own
+roots, and a second case runs it against a fixture that breaks it, so the guard is shown to fail.
+A test that needs a database that never answers, or that refuses every connection, listens on a
+loopback port that accepts and stays silent, or closes each connection, in place of the engine.
 
 A domain layer's unit tests script the database's answers in the order the protocol asks for
 them. Each scripted answer is a helper named for the step it answers (`pendingWrite`,

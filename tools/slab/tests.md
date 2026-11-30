@@ -7,8 +7,8 @@ names can't carry.
 
 ## The composition root
 
-`internal/app/test/graph_test.go` builds the graph without starting it, so it needs nothing running:
-the broker, service, and grafana up nodes only bind clients, which the lifecycle's Start
+`internal/app/test/graph_test.go` builds the graph without starting it, so it needs nothing
+running: the broker, service, and grafana up nodes only bind clients, which the lifecycle's Start
 connects or probes. It checks that each `Nodes` field names its node (the name lowercased,
 spaces ignored, so `GrafanaUp` holds "grafana up"), and that every leaf of the App's own tree,
 not a copied list, builds, from the nodes its path declares, a System that drops no `After` and

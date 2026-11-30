@@ -207,8 +207,8 @@ accumulate under [Unreleased] until the first cut.
   jdx/mise-action v5.4.0, from v5.2.10, and the compose images Grafana 13.3.2, Loki 3.7.11,
   Mimir 3.2.7, and opentelemetry-collector-contrib 0.166.0, from 13.3.1, 3.7.10, 3.2.6, and
   0.165.0. Their own changes are in their CHANGELOGs.
-- Every event is raised with go-core v0.13.0's trailing `event.RaiseOptions` empty, so it carries
-  no extension attributes, as before; the events are unchanged.
+- Every event is raised with an empty `event.RaiseOptions`, go-core v0.13.0's new trailing
+  argument, so it carries no extension attributes and is unchanged.
 - Each package's unit tests sit in its `test/` directory as an external test package
   (`<pkg>/test/*_test.go`), in both modules; `integration/` stays. A test that reads a file the
   module ships finds it from the module's root, never through a `../` path. No behavior changes.

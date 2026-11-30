@@ -11,7 +11,7 @@ mise. `serve`'s full command also needs a shell that understands `/dev/tcp` (bas
 |------|---------|--------------|
 | `mise run check` | `scripts/check/go.sh` per module (`.`, `tools/slab`): build, vet, `gofmt -l`, `go fix -diff`, `go mod tidy -diff`, `go test -race`, `golangci-lint`; then `scripts/check/sqlint.sh` (`go tool sqlint`) and `scripts/check/lints.sh` (`lint-context` and `lint-references`) | The one read-only check, run by CI; vet, fix, and lint read the integration suite too |
 | `mise run currency` | `scripts/currency.sh report` | Report every requirement, Go version, tool, action pin, image tag, and Dockerfile source ARG behind its latest, a held one with its reason; writes nothing |
-| `mise run upgrade` | `scripts/currency.sh upgrade` | Upgrade the mise tools, the go directives, the requirements, the action pins, the image tags, and the Dockerfile pins, skipping a pin `HOLDS` in `mise.toml` names |
+| `mise run upgrade` | `scripts/currency.sh upgrade` | Upgrade the mise tools, the go directives, the requirements, the action pins, the image tags, and the Dockerfile pins, skipping any pin that `HOLDS` in `mise.toml` names |
 | `mise run build` | per module with a main package: `go build -o bin/ ./...` | Build `bin/server` and `bin/slab` |
 | `mise run serve` | `go run ./cmd/server`, tee'd to the observability collector | Run the service locally |
 | `mise run integration` | an isolated `docker compose up --build`, `go test -tags integration ./integration/`, the stack's logs on a failure, `down -v` | Run the integration tier against its own stack |
@@ -33,14 +33,14 @@ mise. `serve`'s full command also needs a shell that understands `/dev/tcp` (bas
 `tools/slab`); `tidy` runs in the root module. The check stops at the first Go or sqlint
 failure; its `go test` runs the unit tier only, the integration tier staying behind its build
 tag, while vet, fix, and lint read the integration suite too (`-tags integration`).
-`lint-context` and `lint-references` both run before either fails the check. slab is its own module so go-cli-sdk, `golang.org/x/term`, and `golang.org/x/sys` never
-enter `cmd/server`'s dependency graph; its task runs from `tools/slab` rather than passing through
-at the root, so a clone without a `go.work` still resolves slab's dependencies against the
-published releases.
+`lint-context` and `lint-references` both run before either fails the check. slab is its own
+module so go-cli-sdk, `golang.org/x/term`, and `golang.org/x/sys` never enter `cmd/server`'s
+dependency graph; its task runs from `tools/slab` rather than passing through at the root, so a
+clone without a `go.work` still resolves slab's dependencies against the published releases.
 
-The check's steps, and `test`, `vet`, and `lint`, are the agent's tasks, in `.agent/mise-tasks/`,
-which only the agent profile (`mise.agent.toml`, under `MISE_ENV=agent`) loads. See
-[agent separation](https://github.com/standards-lab/architecture/blob/main/principles/agent-separation.md).
+The agent's tasks, one per check step plus `test`, `vet`, and `lint`, live in
+`.agent/mise-tasks/`, which only the agent profile (`mise.agent.toml`, under `MISE_ENV=agent`)
+loads ([agent separation](https://github.com/standards-lab/architecture/blob/main/principles/agent-separation.md)).
 
 Compose's `up` always starts the unprofiled services alongside an activated profile, and its
 `down` is project-wide, so `otel:up`, `otel:down`, and `otel:reset` name the five observability

@@ -12,6 +12,7 @@ import (
 	"github.com/standards-lab/go-core/logging"
 	"github.com/standards-lab/go-web-service/internal/config"
 	"github.com/standards-lab/go-web-service/internal/config/configtest"
+	"github.com/standards-lab/go-web-service/internal/roottest"
 )
 
 func TestConfig_MergeOverlaysSetFields(t *testing.T) {
@@ -289,7 +290,7 @@ func TestConfig_FinalizeRequiresDatabaseName(t *testing.T) {
 func TestConfig_ShippedFilesLoad(t *testing.T) {
 	t.Setenv("SHIPPED_ENV", "local")
 	cfg, err := libconfig.Load[config.Config](libconfig.Options{
-		Dir:         "../..",
+		Dir:         roottest.Dir(t, "config.json", "config.local.json", "secrets.example.json"),
 		EnvVar:      "SHIPPED_ENV",
 		SecretsName: "secrets.example.json",
 	})
@@ -305,7 +306,7 @@ func TestConfig_ShippedFilesLoad(t *testing.T) {
 }
 
 func TestConfig_BaseStorageBoundsFitTheServer(t *testing.T) {
-	cfg, err := libconfig.Load[config.Config](libconfig.Options{Dir: "../..", SecretsName: "secrets.example.json"})
+	cfg, err := libconfig.Load[config.Config](libconfig.Options{Dir: roottest.Dir(t, "config.json", "secrets.example.json"), SecretsName: "secrets.example.json"})
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -381,7 +382,7 @@ func TestConfig_FinalizeNamesInvalidMessagingBlocks(t *testing.T) {
 }
 
 func TestConfig_BaseMessaging(t *testing.T) {
-	cfg, err := libconfig.Load[config.Config](libconfig.Options{Dir: "../..", SecretsName: "secrets.example.json"})
+	cfg, err := libconfig.Load[config.Config](libconfig.Options{Dir: roottest.Dir(t, "config.json", "secrets.example.json"), SecretsName: "secrets.example.json"})
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}

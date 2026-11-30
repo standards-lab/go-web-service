@@ -30,7 +30,7 @@
 //
 // [Nodes] holds one handle per node: each define function fills its own
 // part of one Nodes value. Each field's node is named for the field, so no
-// comment names it; graph_test.go checks that rule with go-core's
+// comment names it; test/graph_test.go checks that rule with go-core's
 // graphtest.CheckNames, and checks that every leaf of the tree, as
 // Command.Leaves yields it, builds its nodes without dropping an order and
 // with grafana up above service wherever it builds both. Defining the

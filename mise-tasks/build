@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Build the commands of every module that has main packages into the root's bin/"
+set -e
+for mod in $GO_MODULES; do
+  (
+    cd "$mod"
+    if [ -n "$(go list -f '{{if eq .Name "main"}}{{.ImportPath}}{{end}}' ./...)" ]; then
+      echo "==> build: $mod"
+      go build -o "$MISE_PROJECT_ROOT/bin/" ./...
+    fi
+  )
+done

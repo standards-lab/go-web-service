@@ -14,59 +14,16 @@ jq = "1.8.2"
 [env]
 APP_ENV = "local"
 GO_MODULES = ". tools/slab"
-
-[tasks.check]
-description = "Build, vet, format, fix, tidy, test, and lint every module, sqlint the SQL files, then run lint-context and lint-references; writes nothing"
-run = '''
-set -eu
-export GOWORK=off
-for mod in $GO_MODULES; do
-  echo "check: $mod"
-  cd "$MISE_PROJECT_ROOT/$mod"
-  go build ./...
-  go vet -tags integration ./...
-  unformatted=$(gofmt -l .)
-  if [ -n "$unformatted" ]; then echo "gofmt: unformatted files:"; echo "$unformatted"; exit 1; fi
-  go fix -tags integration -diff ./...
-  go mod tidy -diff
-  go test -race ./...
-  golangci-lint run --build-tags integration ./...
-done
-echo "check: sqlint"
-cd "$MISE_PROJECT_ROOT"
-go tool sqlint
-fail=0
-for lint in lint-context lint-references; do
-  if ! command -v "$lint" >/dev/null; then
-    echo "FAIL: $lint is not on PATH; run mise install" >&2
-    fail=1
-  elif ! "$lint"; then
-    fail=1
-  fi
-done
-exit "$fail"
+HOLDS = '''
 '''
 
 [tasks.currency]
-description = "Report every requirement, Go version, tool, action pin, and image tag behind its latest; writes nothing"
-run = "scripts/currency.sh"
+description = "Report every mise tool, Go version, requirement, action pin, image tag, and Dockerfile source ARG behind its latest, a held one with its reason; writes nothing"
+run = "scripts/currency.sh report"
 
 [tasks.upgrade]
-description = "Upgrade every module's go directive and direct requirements and the local mise tools to their latest, rewriting go.mod and mise.toml"
-run = '''
-set -eu
-export GOWORK=off
-go_minor=$(mise latest go | cut -d. -f1,2)
-for mod in $GO_MODULES; do
-  cd "$MISE_PROJECT_ROOT/$mod"
-  go mod edit -go="$go_minor" -toolchain=none
-  direct=$(go mod edit -json | jq -r '.Require[]? | select(.Indirect | not) | .Path')
-  [ -z "$direct" ] || go get $(printf '%s@latest ' $direct)
-  go mod tidy
-done
-cd "$MISE_PROJECT_ROOT"
-mise upgrade --bump --local
-'''
+description = "Bump the mise tools, then each module's go directive (to the current Go minor, with no toolchain line) and direct requirements, with a tidy, then the action pins, image tags, Dockerfile FROM tags, and Dockerfile source ARGs, to their latest, but a held one; rewrites mise.toml, go.mod, go.sum, the workflows, and the compose files"
+run = "scripts/currency.sh upgrade"
 
 [tasks.vet]
 description = "Run go vet, the integration suite and the slab module included"

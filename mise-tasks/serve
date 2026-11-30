@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run the service locally, streaming its logs to the observability collector, which `otel:up` must start first"
+exec 3>/dev/tcp/127.0.0.1/${OTEL_LOG_PORT:-4319} || exit
+exec 4>&1
+go run ./cmd/server | tee -i /dev/fd/4 >&3

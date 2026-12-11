@@ -246,8 +246,8 @@ func TestStore_ReadsBeforeTheRoot(t *testing.T) {
 		t.Errorf("the alias's listing = %q %v; want it anchored on a fresh id, never blobfs's root", list.SQL, list.Args)
 	}
 	items, paging, err = s.ListFiles(ctx, orgID, document.RootAlias, parse(url.Values{"page": {"2"}}))
-	if err != nil || len(items) != 0 || paging.Total != nil {
-		t.Errorf("ListFiles(root, page 2) = %v, %+v, %v; want an empty page with no total", items, paging, err)
+	if err != nil || len(items) != 0 || (paging.Total == nil || *paging.Total != 0) {
+		t.Errorf("ListFiles(root, page 2) = %v, %+v, %v; want an empty page with a total of 0", items, paging, err)
 	}
 	if _, _, err := s.ListFiles(ctx, orgID, document.RootAlias, parse(url.Values{"sort": {"nope"}})); !errors.Is(err, query.ErrDirectives) {
 		t.Errorf("ListFiles(root, sort=nope) = %v; want the directives refused", err)

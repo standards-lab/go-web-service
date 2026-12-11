@@ -10,8 +10,8 @@ mise. `serve`'s full command also needs a shell that understands `/dev/tcp` (bas
 | Task | Command | What it does |
 |------|---------|--------------|
 | `mise run check` | `scripts/check/go.sh` per module (`.`, `tools/slab`): build, vet, `gofmt -l`, `go fix -diff`, `go mod tidy -diff`, `go test -race`, `golangci-lint`; then `scripts/check/sqlint.sh` (`go tool sqlint`) and `scripts/check/lints.sh` (`lint-context` and `lint-references`) | The one read-only check, run by CI; vet, fix, and lint read the integration suite too |
-| `mise run currency` | `scripts/currency.sh report` | Report every requirement, Go version, tool, action pin, image tag, and Dockerfile source ARG behind its latest, a held one with its reason; writes nothing |
-| `mise run upgrade` | `scripts/currency.sh upgrade` | Upgrade the mise tools, the go directives, the requirements, the action pins, the image tags, and the Dockerfile pins, skipping any pin that `HOLDS` in `mise.toml` names |
+| `mise run currency` | `scripts/currency.sh report` | Report every mise tool, Go version, toolchain line, direct and tool requirement, action pin, image tag, and Dockerfile source ARG behind its latest, a held one with its reason; writes nothing |
+| `mise run upgrade` | `scripts/currency.sh upgrade` | Upgrade the mise tools, the go directives (removing any toolchain line), the direct and tool requirements, the action pins, the image tags, and the Dockerfile pins, skipping any pin that `HOLDS` in `mise.toml` names |
 | `mise run build` | per module with a main package: `go build -o bin/ ./...` | Build `bin/server` and `bin/slab` |
 | `mise run serve` | `go run ./cmd/server`, tee'd to the observability collector | Run the service locally |
 | `mise run integration` | an isolated `docker compose up --build`, `go test -tags integration ./integration/`, the stack's logs on a failure, `down -v` | Run the integration tier against its own stack |

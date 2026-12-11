@@ -70,6 +70,10 @@ func TestRoutes_RejectBeforeAnyOperation(t *testing.T) {
 		"create: malformed body":     {"POST", "/organizations", "", "{", 400, "body:"},
 		"create: unknown field":      {"POST", "/organizations", "", `{"codex":"a"}`, 400, "codex"},
 		"create: empty body":         {"POST", "/organizations", "", " ", 400, "empty body"},
+		"create: invalid UTF-8":      {"POST", "/organizations", "", "{\"code\":\"ok\",\"name\":\"\xff\"}", 400, "invalid UTF-8"},
+		"create: lone surrogate":     {"POST", "/organizations", "", `{"code":"ok","name":"\ud800"}`, 400, "invalid surrogate"},
+		"transfer: invalid UTF-8":    {"POST", "/organizations/" + validID + "/transfer", `"1"`, "{\"parent_id\":\"\xff\"}", 400, "invalid UTF-8"},
+		"transfer: lone surrogate":   {"POST", "/organizations/" + validID + "/transfer", `"1"`, `{"parent_id":"\ud800"}`, 400, "invalid surrogate"},
 		"create: bad code":           {"POST", "/organizations", "", `{"code":"Bad_Code","name":"X"}`, 400, "code must be"},
 		"create: empty name":         {"POST", "/organizations", "", `{"code":"ok","name":""}`, 400, "name must not be empty"},
 		"create: bad parent":         {"POST", "/organizations", "", `{"parent_id":"nope","code":"ok","name":"X"}`, 400, "parent_id must be a UUID"},
@@ -128,6 +132,14 @@ func TestRoutes_LibraryErrorsMapThroughTheDataMatcher(t *testing.T) {
 			rec := send(t, module(t, c.responses...), c.method, c.path, c.ifMatch, "")
 			problem(t, rec, c.status)
 		})
+	}
+}
+
+func TestList_PastTheLastPageReportsTheTotal(t *testing.T) {
+	noRows := sqltest.Response{Columns: []string{"id", "parent_id", "code", "name", "version", "created_at", "updated_at", "path"}}
+	rec := send(t, module(t, sqltest.WithTotal(noRows, 7)), "GET", "/organizations?page=9", "", "")
+	if want := `{"items":[],"page":9,"size":20,"total":7,"more":false}`; rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != want {
+		t.Fatalf("status %d, body %s; want %s", rec.Code, rec.Body, want)
 	}
 }
 

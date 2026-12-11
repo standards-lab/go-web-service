@@ -142,11 +142,11 @@ nothing but the repository root and the color setting.
   initialization (reset to the seeded reference tree), a raw list, a filtered/paged list, find,
   find by path, create (with the request's trace pointer into Grafana), edit, transfer, a second
   list showing what the writes did, and delete.
-- **problems** — a tour of the service's RFC 9457 problem-response contract: eleven real error
-  conditions — a malformed path id, a malformed query, a malformed or oversized body, a domain
-  validation failure, a missing or malformed `If-Match`, a stale version, a not-found, a
-  duplicate code, and a transfer cycle — one request each, every response's trace pointer
-  located in Grafana. Resets to the seeded tree first; none of the conditions write a row, so a
+- **problems** — a tour of the service's RFC 9457 problem-response contract: twelve real error
+  conditions — a malformed path id, a malformed query, a malformed body, one whose text is not
+  valid Unicode, an oversized body, a domain validation failure, a missing or malformed
+  `If-Match`, a stale version, a not-found, a duplicate code, and a transfer cycle — one request
+  each, every response's trace pointer located in Grafana. Resets to the seeded tree first; none of the conditions write a row, so a
   run never drifts the seed data.
 - **storage** — the service's stored files end to end. The scenario reads the `blobfs` and `app`
   migration sets, two of the schema's three, from the schema status and seeds the `default` state

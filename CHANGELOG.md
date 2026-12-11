@@ -214,6 +214,17 @@ accumulate under [Unreleased] until the first cut.
   opentelemetry-collector-contrib 0.167.0, from 13.3.2, 3.1.1, and 0.166.0. The mise tools Go
   1.27.5, golangci-lint 2.16.0, and marathon 0.27.0, from 1.27.4, 2.15.0, and 0.25.0. Their own
   changes are in their CHANGELOGs.
+- A listing's page past the last reports the collection's `total`, with no items, for
+  organizations and for documents, through sqlate v0.9.0 and blobfs v0.9.0. It omitted `total`
+  before.
+- A JSON command body whose text is not valid Unicode, holding invalid UTF-8 or an unpaired
+  surrogate escape such as `\ud800`, answers 400, through go-web-sdk v0.22.0's `DecodeJSON`. The
+  service read that text as U+FFFD before. slab's `problems` scenario shows it in a new step,
+  Invalid Text.
+- The `nats` block takes the connection's credentials, through go-messaging/nats v0.11.0: `user`
+  and `password`, `token`, or `creds_file` (`APP_NATS_USER`, `APP_NATS_PASSWORD`,
+  `APP_NATS_TOKEN`, `APP_NATS_CREDS_FILE`). More than one form, or a user or password without the
+  other, fails startup. The password and the token belong in the secrets layer.
 - The base module's indirect github.com/pierrec/lz4/v4 is v4.1.35, through
   go-storage/azureblob v0.8.0, from v4.1.28, which its author retracted because `Reader.WriteTo`
   dropped data after a partial `Read`.

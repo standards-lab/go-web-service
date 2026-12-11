@@ -22,8 +22,14 @@ filtered `total`, `more`, and a `next` cursor. Sending `cursor=<next>` in place 
 the same sort and filters, continues after the last row, so a tree that changes between
 requests neither skips nor repeats one. A continued page omits `page`; a sort on `parent_id`,
 the one nullable field, pages by number alone. The total is counted in the page's own
-statement, from the rows it returns, so a page past the last, which returns none, omits `total`
-too; its `more` is false. The document listings follow the same contract.
+statement. A page past the last answers 200 with no items, the same `total`, and `more` false.
+The document listings follow the same contract.
+
+A command's JSON body, in either domain, is decoded strictly as one value of at most 64 KiB. A
+larger body answers 413. A body that is malformed or empty, holds a second value, or names a
+field the command does not declare answers 400, and so does one whose text is not valid Unicode:
+invalid UTF-8, or an unpaired surrogate escape such as `\ud800`. The service refuses that text
+rather than store U+FFFD, the replacement character, in its place.
 
 The guarded commands (`PUT`, transfer, `DELETE`) take the row's version in `If-Match: "3"`; a
 missing header answers 428 and a stale version 412. Every rejection is an RFC 9457 problem. A

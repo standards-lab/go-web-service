@@ -59,6 +59,13 @@ func conflict(t *testing.T, r *webtest.Response, detail string) {
 	}
 }
 
+func invalidText(t *testing.T, c *webtest.Client, path, body string, headers ...webtest.Header) {
+	t.Helper()
+	if p := c.Post(t, path, body, headers...).Problem(t, http.StatusBadRequest); !strings.HasPrefix(p.Detail, "body: invalid ") {
+		t.Errorf("%q: detail = %q; want the body's text refused", body, p.Detail)
+	}
+}
+
 const absentID = "00000000-0000-7000-8000-000000000000"
 
 func tree(t *testing.T, c *webtest.Client) map[string]organization {
@@ -113,6 +120,10 @@ func TestOrganization(t *testing.T) {
 		p = webtest.Decode[organizationPage](t, c.Get(t, organizations+"?size=3&page=3&sort=code"), http.StatusOK)
 		if !slices.Equal(codes(p.Items), []string{"product"}) {
 			t.Errorf("page 3 by code = %v", codes(p.Items))
+		}
+		p = webtest.Decode[organizationPage](t, c.Get(t, organizations+"?size=3&page=9"), http.StatusOK)
+		if len(p.Items) != 0 || p.total() != seededTotal || p.Page != 9 || p.More {
+			t.Errorf("page 9 = %+v (total %d); want a page past the last empty, with the total", p, p.total())
 		}
 		_ = c.Get(t, organizations+"?page=x").Problem(t, http.StatusBadRequest)
 		_ = c.Get(t, organizations+"?size=1000").Problem(t, http.StatusBadRequest)
@@ -187,6 +198,11 @@ func TestOrganization(t *testing.T) {
 		_ = c.Post(t, organizations, map[string]any{"parent_id": "nope", "code": "ok", "name": "X"}).Problem(t, http.StatusBadRequest)
 		_ = c.Post(t, organizations, map[string]any{"codex": "ok"}).Problem(t, http.StatusBadRequest)
 		_ = c.Post(t, organizations, "{").Problem(t, http.StatusBadRequest)
+		invalidText(t, c, organizations, "{\"code\":\"garbled\",\"name\":\"\xff\"}")
+		invalidText(t, c, organizations, `{"code":"garbled","name":"\ud800"}`)
+		if _, stored := tree(t, c)["garbled"]; stored {
+			t.Error("a body with invalid text stored an organization")
+		}
 	})
 
 	run("edit", func(t *testing.T) {
@@ -220,6 +236,8 @@ func TestOrganization(t *testing.T) {
 
 		withoutParentKey := map[string]any{}
 		_ = c.Post(t, path, withoutParentKey, webtest.IfMatch(platform.Version)).Problem(t, http.StatusBadRequest)
+		invalidText(t, c, path, "{\"parent_id\":\"\xff\"}", webtest.IfMatch(platform.Version))
+		invalidText(t, c, path, `{"parent_id":"\ud800"}`, webtest.IfMatch(platform.Version))
 		_ = c.Post(t, path, map[string]any{"parent_id": all["operations"].ID}).Problem(t, http.StatusPreconditionRequired)
 		_ = c.Post(t, path, map[string]any{"parent_id": all["operations"].ID}, webtest.IfMatch(9)).Problem(t, http.StatusPreconditionFailed)
 		conflict(t, c.Post(t, path, map[string]any{"parent_id": absentID}, webtest.IfMatch(platform.Version)), generalConflict)

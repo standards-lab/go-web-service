@@ -79,6 +79,8 @@ func TestRoutes_RejectBeforeAnyOperation(t *testing.T) {
 		"list: oversized page":            {"GET", base + "/directories/root/directories?size=1000", "", "", 400, "query size"},
 		"create: malformed body":          {"POST", base + "/directories", "", "{", 400, "body:"},
 		"create: unknown field":           {"POST", base + "/directories", "", `{"parent":"root","name":"a"}`, 400, "parent"},
+		"create: invalid UTF-8":           {"POST", base + "/directories", "", "{\"parent_id\":\"root\",\"name\":\"\xff\"}", 400, "invalid UTF-8"},
+		"create: lone surrogate":          {"POST", base + "/directories", "", `{"parent_id":"root","name":"\ud800"}`, 400, "invalid surrogate"},
 		"create: no parent":               {"POST", base + "/directories", "", `{"name":"a"}`, 400, "parent_id is required"},
 		"create: bad parent":              {"POST", base + "/directories", "", `{"parent_id":"nope","name":"a"}`, 400, "parent_id must be root or a UUID"},
 		"create: empty name":              {"POST", base + "/directories", "", `{"parent_id":"root","name":""}`, 400, "name"},
@@ -219,6 +221,22 @@ func TestListFiles_BeforeTheRootIsAnEmptyPage(t *testing.T) {
 		t.Fatalf("status %d, body %s", rec.Code, rec.Body)
 	}
 	problem(t, send(t, module(t, root(), organization()), "GET", base+"/directories/root/files?sort=nope", "", ""), 400)
+}
+
+func TestListings_PastTheLastPageReportTheTotal(t *testing.T) {
+	cases := map[string]sqltest.Response{
+		"directories": sqltest.WithTotal(datatest.DirectoryRows(), 3),
+		"files":       sqltest.WithTotal(datatest.FileRows(), 3),
+	}
+	for listing, page := range cases {
+		t.Run(listing, func(t *testing.T) {
+			h := module(t, root(rootID), within(true), page, datatest.DirectoryRows(directory(dirID, rootID, "reports", 1)))
+			rec := send(t, h, "GET", base+"/directories/"+dirID+"/"+listing+"?page=9", "", "")
+			if want := `{"items":[],"page":9,"size":20,"total":3,"more":false}`; rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != want {
+				t.Fatalf("status %d, body %s; want %s", rec.Code, rec.Body, want)
+			}
+		})
+	}
 }
 
 func TestListings_OfAMissingOrganizationAre404(t *testing.T) {

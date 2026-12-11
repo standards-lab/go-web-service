@@ -182,10 +182,16 @@ func TestStore_EveryHandleBindsItsFilesParameters(t *testing.T) {
 	if rec.Pending() != 0 || rec.RowsLeaked() != 0 {
 		t.Errorf("pending = %d, leaked = %d", rec.Pending(), rec.RowsLeaked())
 	}
-	sqls := rec.SQL(sqltest.OpQuery)
-	if !strings.Contains(sqls[0], "COUNT(*) OVER () AS sqlate_total FROM (WITH RECURSIVE lineage") || !strings.Contains(sqls[0], "WHERE q.code = CAST($1 AS text)) q ORDER BY q.path DESC, q.id DESC OFFSET $2") {
-		t.Errorf("list = %q; want the page and its window count in one statement", sqls[0])
+	list := rec.Calls()[0]
+	for _, want := range []string{"WITH RECURSIVE lineage", "code = CAST($1 AS text)", "path DESC"} {
+		if !strings.Contains(list.SQL, want) {
+			t.Errorf("list = %q; want the view's rows filtered by code and sorted by path, with %q", list.SQL, want)
+		}
 	}
+	if len(list.Args) == 0 || list.Args[0] != "acme" {
+		t.Errorf("list args = %v; want the filter's code bound first", list.Args)
+	}
+	sqls := rec.SQL(sqltest.OpQuery)
 	if create := sqls[2]; !strings.HasSuffix(create, "RETURNING id, version") {
 		t.Errorf("create = %q; want the identity pattern spliced", create)
 	}

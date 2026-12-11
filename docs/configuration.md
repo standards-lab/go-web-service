@@ -7,8 +7,8 @@ Configuration layers in a fixed precedence, later sources winning:
    activates the committed `config.local.json` (loopback host, debug logging, the `default`
    seed set, and a `sweep.outbox_age` and `sweep.inbox_age` of `2m`, so the local outbox
    reclaimer has work).
-3. `secrets.json` and `secrets.<APP_ENV>.json`, gitignored secret layers; the database password
-   and the object store's key go here.
+3. `secrets.json` and `secrets.<APP_ENV>.json`, gitignored secret layers; the database password,
+   the object store's key, and the NATS password or token go here.
 4. `APP_*` environment variables, the final override: the log, server, and shutdown variables,
    the `APP_DATABASE_*` family (`APP_DATABASE_HOST`, `APP_DATABASE_NAME`,
    `APP_DATABASE_USER`, `APP_DATABASE_PASSWORD`, `APP_DATABASE_PORT`, and the pool settings),
@@ -74,11 +74,28 @@ The `messaging` block is go-messaging's: `source` (`APP_MESSAGING_SOURCE`, `web-
 outbox is empty; and `relay_timeout` (`APP_MESSAGING_RELAY_TIMEOUT`, `10s`), the bound on one
 publish. The `nats` block is go-messaging's NATS provider's: `url` (`APP_NATS_URL`,
 `nats://127.0.0.1:4222` in `config.json`), `name` (`APP_NATS_NAME`, the connection's name),
-`stream` (`APP_NATS_STREAM`, `WEB_SERVICE`), `prefix` (`APP_NATS_PREFIX`, `web-service`, the
+the credentials `user`, `password`, `token`, and `creds_file` (below), `stream`
+(`APP_NATS_STREAM`, `WEB_SERVICE`), `prefix` (`APP_NATS_PREFIX`, `web-service`, the
 namespace of the service's event types), `owner` (`APP_NATS_OWNER`, `true`: the service creates
 or updates its stream on start), and, on the owner only, `duplicates` (`APP_NATS_DUPLICATES`,
 the stream's deduplication window) and `max_age` (`APP_NATS_MAX_AGE`, its retention, 0 keeping
 every event). An invalid block fails startup, naming it.
+
+The `nats` block's credentials authenticate the service's connection to NATS. None has a default,
+and the local stack's NATS server needs none.
+
+| Setting | Variable | What it holds |
+|---------|----------|---------------|
+| `user` | `APP_NATS_USER` | the user, set together with `password` |
+| `password` | `APP_NATS_PASSWORD` | the user's password |
+| `token` | `APP_NATS_TOKEN` | an authentication token |
+| `creds_file` | `APP_NATS_CREDS_FILE` | the path of a NATS credentials file, which holds a user JWT and its NKey seed |
+
+Only one form is allowed: `user` and `password`, `token`, or `creds_file`. Startup fails when the
+merged configuration, environment variables included, sets more than one form, or sets `user` or
+`password` without the other. `password` and `token` are secrets: they belong in the secrets layer
+or the environment, never in a committed file. A user and password, or a token, in `url` takes
+precedence over `user`, `password`, and `token`, and makes the URL a secret too.
 
 The compose file honors `POSTGRES_PORT` for the Postgres container's published port,
 `AZURITE_BLOB_PORT` for Azurite's, and `NATS_PORT` for NATS's, but the service does not read

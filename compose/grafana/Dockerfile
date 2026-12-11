@@ -1,6 +1,6 @@
 # Grafana over the observability profile's three backends.
 # See compose/README.md
-FROM grafana/grafana:13.3.2
+FROM grafana/grafana:13.4.0
 
 ENV GF_AUTH_ANONYMOUS_ENABLED=true \
     GF_AUTH_ANONYMOUS_ORG_ROLE=Admin

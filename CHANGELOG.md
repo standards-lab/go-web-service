@@ -199,6 +199,49 @@ accumulate under [Unreleased] until the first cut.
 
 ### Changed
 
+- Pins: go-core v0.15.0, from v0.14.0, go-web-sdk v0.22.0, from v0.20.0, go-messaging/nats
+  v0.11.0, from v0.9.0, sqlate v0.9.0 with sqlate/postgres v0.10.0, from v0.8.0 and
+  postgres/v0.9.0, and blobfs v0.9.0, from v0.8.0, in both modules. In the base module,
+  go-messaging v0.11.0 with postgres/v0.8.0, from v0.9.0 and postgres/v0.7.0, go-database v0.14.0
+  with postgres/v0.8.0, from v0.13.0 and postgres/v0.7.0, blobfs/postgres v0.7.0, from v0.6.1,
+  go-observability v0.5.0 with otlp/v0.5.0, from v0.4.0, go-storage v0.9.0 with azureblob/v0.8.0,
+  from v0.8.0 and azureblob/v0.7.0, go-web-sdk's middleware/rate-limit v0.6.0, from v0.5.0,
+  sqlate/sqlint v0.5.1, from v0.5.0, go.opentelemetry.io/otel with its metric API and metric SDK
+  v1.48.0, from v1.47.0, go.opentelemetry.io/proto/otlp v1.12.0, from v1.11.1, and
+  google.golang.org/grpc v1.86.0, from v1.85.0. In slab's, go-cli-sdk v0.5.0, from v0.4.0,
+  golang.org/x/sys v0.51.0, from v0.50.0, and golang.org/x/term v0.49.0, from v0.48.0. CI's
+  jdx/mise-action v5.6.0, from v5.4.0, and the compose images Grafana 13.4.0, Tempo 3.1.2, and
+  opentelemetry-collector-contrib 0.167.0, from 13.3.2, 3.1.1, and 0.166.0. The mise tools Go
+  1.27.5, golangci-lint 2.16.0, and marathon 0.27.0, from 1.27.4, 2.15.0, and 0.25.0. Their own
+  changes are in their CHANGELOGs.
+- A listing's page past the last reports the collection's `total`, with no items, for
+  organizations and for documents, through sqlate v0.9.0 and blobfs v0.9.0. It omitted `total`
+  before.
+- A JSON command body whose text is not valid Unicode, holding invalid UTF-8 or an unpaired
+  surrogate escape such as `\ud800`, answers 400, through go-web-sdk v0.22.0's `DecodeJSON`. The
+  service read that text as U+FFFD before. slab's `problems` scenario shows it in a new step,
+  Invalid Text.
+- The `nats` block takes the connection's credentials, through go-messaging/nats v0.11.0: `user`
+  and `password`, `token`, or `creds_file` (`APP_NATS_USER`, `APP_NATS_PASSWORD`,
+  `APP_NATS_TOKEN`, `APP_NATS_CREDS_FILE`). More than one form, or a user or password without the
+  other, fails startup. The password and the token belong in the secrets layer.
+- The base module's indirect github.com/pierrec/lz4/v4 is v4.1.35, from v4.1.28, through
+  go-storage/azureblob v0.8.0. The author of lz4 retracted v4.1.28 because `Reader.WriteTo` dropped
+  data after a partial `Read`.
+- The request metrics no longer carry `server.address` or `server.port`, which came from the
+  client's `Host` header, through go-observability v0.5.0. The `http.server.request.body.size` and
+  `http.server.response.body.size` histograms are recorded only when the
+  `OTEL_GO_X_HTTP_METRICS_OPTIN` environment variable lists them, comma-separated. The
+  request-duration histogram is still recorded by default.
+- A request's server span carries its query string as `url.query`, through otelhttp v0.73.0, which
+  go-observability v0.5.0 requires. The values of `sig`, `X-Amz-Signature`, `X-Amz-Credential`,
+  `X-Amz-Security-Token`, and `X-Goog-Signature`, the parameters that sign a URL, are replaced with
+  `REDACTED`; every other value is recorded as sent.
+- The development collector batches traces, metrics, and logs with the `queue_batch` processor at
+  its defaults, in place of `batch`, which the collector deprecates. A batch is still sent at 8192
+  items or after 200 ms.
+- `currency` and `upgrade` also cover each module's `toolchain` line, which `upgrade` removes, and
+  its Go tool modules, such as sqlint, through the `scripts/currency.sh` shared with sqlate.
 - Pins: go-core v0.14.0, from v0.12.0, go-web-sdk v0.20.0, from v0.18.0, go-messaging/nats
   v0.9.0, from v0.3.0, and sqlate v0.8.0 with sqlate/postgres v0.9.0, from v0.7.0 and
   postgres/v0.8.0, in both modules. In the base module, go-messaging v0.9.0 with postgres/v0.7.0,

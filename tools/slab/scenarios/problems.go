@@ -23,6 +23,7 @@ const maxCommandBody = 1 << 16
 const (
 	invalidCode   = "Sales Team"
 	malformedBody = `{"parent_id": null, "code": "sales", "name": "Sales"`
+	invalidText   = `{"parent_id": null, "code": "sales", "name": "Sales \ud83d"}`
 )
 
 const renamedName = "Acme Corporation, Inc."
@@ -50,6 +51,7 @@ func Problems(n Nodes) scenario.Scenario {
 			{Intent: "Malformed Identifier", Action: s.malformedIdentifier},
 			{Intent: "Malformed Query", Action: s.malformedQuery},
 			{Intent: "Malformed Body", Action: s.malformedBody},
+			{Intent: "Invalid Text", Action: s.invalidText},
 			{Intent: "Oversized Body", Action: s.oversizedBody},
 			{Intent: "Domain Validation", Action: s.domainValidation},
 			{Intent: "Missing If-Match", Action: s.missingIfMatch},
@@ -108,8 +110,14 @@ func (s *problems) malformedBody(ctx context.Context, inv *cli.Invocation, r *sc
 		"\n- a field not declared by the command" +
 		"\n- more than one JSON value" +
 		"\n- an empty body" +
+		"\n- invalid UTF-8 or an unpaired surrogate escape" +
 		"\n\nThis create body stops before its closing brace, resulting in invalid JSON.")
 	return s.observe(ctx, inv, r, http.MethodPost, organization.Organizations, nil, malformedBody, http.StatusBadRequest)
+}
+
+func (s *problems) invalidText(ctx context.Context, inv *cli.Invocation, r *scenario.Reporter) error {
+	r.Note("JSON escapes a character outside the Basic Multilingual Plane as a pair of surrogates, so half a pair names no character. This create body is well-formed JSON, but its name ends in \\ud83d, the first half of an emoji whose second half was cut off. Decoding it would store U+FFFD, the replacement character, in place of what the client sent, so the body is refused with a 400. Raw bytes that are not valid UTF-8 are refused the same way, and so is either form in any command's body, a transfer's included.")
+	return s.observe(ctx, inv, r, http.MethodPost, organization.Organizations, nil, invalidText, http.StatusBadRequest)
 }
 
 func (s *problems) oversizedBody(ctx context.Context, inv *cli.Invocation, r *scenario.Reporter) error {

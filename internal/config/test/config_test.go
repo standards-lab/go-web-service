@@ -189,8 +189,6 @@ func loadDir(t *testing.T, files map[string]string, env ...string) (*config.Conf
 		}
 	}
 	t.Chdir(dir)
-	t.Setenv("APP_ENV", "")
-	t.Setenv("APP_SHUTDOWN_TIMEOUT", "")
 	for _, kv := range env {
 		k, v, _ := strings.Cut(kv, "=")
 		t.Setenv(k, v)
@@ -358,6 +356,62 @@ func TestConfig_FinalizeReadsMessagingAndNATSEnv(t *testing.T) {
 	}
 }
 
+func TestLoad_NATSCredentialsLoadFromTheFilesAndTheEnvironment(t *testing.T) {
+	type credentials struct{ user, password, token, credsFile string }
+	cases := map[string]struct {
+		overlay string
+		secrets string
+		env     []string
+		want    credentials
+	}{
+		"user in a committed file, password in the secrets layer": {
+			overlay: `{"nats": {"user": "svc"}}`, secrets: `{"nats": {"password": "secret"}}`,
+			want: credentials{user: "svc", password: "secret"},
+		},
+		"token in the secrets layer": {
+			secrets: `{"nats": {"token": "secret"}}`,
+			want:    credentials{token: "secret"},
+		},
+		"creds_file in a committed file": {
+			overlay: `{"nats": {"creds_file": "/run/nats.creds"}}`,
+			want:    credentials{credsFile: "/run/nats.creds"},
+		},
+		"user and password over the files'": {
+			overlay: `{"nats": {"user": "svc"}}`, secrets: `{"nats": {"password": "secret"}}`,
+			env:  []string{"APP_NATS_USER=env-svc", "APP_NATS_PASSWORD=env-secret"},
+			want: credentials{user: "env-svc", password: "env-secret"},
+		},
+		"token over the secrets layer's": {
+			secrets: `{"nats": {"token": "secret"}}`,
+			env:     []string{"APP_NATS_TOKEN=env-secret"},
+			want:    credentials{token: "env-secret"},
+		},
+		"creds_file over a committed file's": {
+			overlay: `{"nats": {"creds_file": "/run/nats.creds"}}`,
+			env:     []string{"APP_NATS_CREDS_FILE=/run/env.creds"},
+			want:    credentials{credsFile: "/run/env.creds"},
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			files := map[string]string{"config.json": minimalFile("")}
+			if c.overlay != "" {
+				files["config.staging.json"] = c.overlay
+			}
+			if c.secrets != "" {
+				files["secrets.json"] = c.secrets
+			}
+			cfg, err := loadDir(t, files, append(c.env, "APP_ENV=staging")...)
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if got := (credentials{cfg.NATS.User, cfg.NATS.Password, cfg.NATS.Token, cfg.NATS.CredsFile}); got != c.want {
+				t.Errorf("nats credentials = %+v, want %+v", got, c.want)
+			}
+		})
+	}
+}
+
 func TestConfig_FinalizeNamesInvalidMessagingBlocks(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -366,6 +420,9 @@ func TestConfig_FinalizeNamesInvalidMessagingBlocks(t *testing.T) {
 	}{
 		{"no source", func(c *config.Config) { c.Messaging.Source = "" }, "messaging:"},
 		{"no stream", func(c *config.Config) { c.NATS.Stream = "" }, "nats:"},
+		{"two forms of NATS credentials", func(c *config.Config) { c.NATS.Token, c.NATS.CredsFile = "secret", "/run/nats.creds" }, "nats:"},
+		{"a NATS user without a password", func(c *config.Config) { c.NATS.User = "svc" }, "nats:"},
+		{"a NATS password without a user", func(c *config.Config) { c.NATS.Password = "secret" }, "nats:"},
 		{"a non-owner's max_age", func(c *config.Config) { c.NATS.MaxAge = libconfig.Duration(time.Hour) }, "nats:"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

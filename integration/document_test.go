@@ -160,8 +160,8 @@ func TestDocument(t *testing.T) {
 			}
 			cursors[listing] = first.Next
 
-			if p := webtest.Decode[entryPage](t, c.Get(t, listing+"?size=2&page=9"), http.StatusOK); len(p.Items) != 0 || p.More {
-				t.Errorf("%s page 9 = %+v; want a page past the last empty, not an error", listing, p)
+			if p := webtest.Decode[entryPage](t, c.Get(t, listing+"?size=2&page=9"), http.StatusOK); len(p.Items) != 0 || p.More || p.total() != len(want) {
+				t.Errorf("%s page 9 = %+v (total %d); want a page past the last empty, with the total %d", listing, p, p.total(), len(want))
 			}
 			t.Run("a cursor with a page, under another sort, or malformed is a 400", func(t *testing.T) {
 				_ = c.Get(t, listing+"?page=2&cursor="+url.QueryEscape(first.Next)).Problem(t, http.StatusBadRequest)

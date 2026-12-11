@@ -189,8 +189,6 @@ func loadDir(t *testing.T, files map[string]string, env ...string) (*config.Conf
 		}
 	}
 	t.Chdir(dir)
-	t.Setenv("APP_ENV", "")
-	t.Setenv("APP_SHUTDOWN_TIMEOUT", "")
 	for _, kv := range env {
 		k, v, _ := strings.Cut(kv, "=")
 		t.Setenv(k, v)

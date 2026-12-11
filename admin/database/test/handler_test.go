@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/standards-lab/go-core/reactor"
@@ -275,44 +276,48 @@ func sendWithin(t *testing.T, h http.Handler, d time.Duration, path, body string
 }
 
 func TestState_WaitsForTheSweepPassInFlight(t *testing.T) {
-	gate := new(reactor.Gate)
-	pass, err := gate.Shared(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	h, rec := gatedModule(t, gate, "default", sqltest.Response{Err: errors.New("scripted: the revert failed")})
-
-	done := make(chan int, 1)
-	go func() { done <- send(t, h, "POST", "/database/state", `{"state":"default","confirm":true}`).Code }()
-	time.Sleep(50 * time.Millisecond)
-	select {
-	case code := <-done:
-		t.Fatalf("the reset answered %d under a pass in flight, want it waiting", code)
-	default:
-	}
-	if calls := rec.Calls(); len(calls) != 0 {
-		t.Fatalf("the reset reached the database under a pass in flight: %v", calls)
-	}
-
-	pass()
-	select {
-	case code := <-done:
-		if code != http.StatusInternalServerError {
-			t.Errorf("reset = %d, want the scripted failure's 500", code)
+	synctest.Test(t, func(t *testing.T) {
+		gate := new(reactor.Gate)
+		pass, err := gate.Shared(context.Background())
+		if err != nil {
+			t.Fatal(err)
 		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("the reset did not run once the pass released the gate")
-	}
-	if len(rec.Calls()) == 0 {
-		t.Error("the reset reached no statement once the gate was free")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	next, err := gate.Shared(ctx)
-	if err != nil {
-		t.Fatalf("the next pass after the reset: %v; want the gate released", err)
-	}
-	next()
+		defer pass()
+		h, rec := gatedModule(t, gate, "default", sqltest.Response{Err: errors.New("scripted: the revert failed")})
+
+		done := make(chan int, 1)
+		go func() { done <- send(t, h, "POST", "/database/state", `{"state":"default","confirm":true}`).Code }()
+		synctest.Wait()
+		select {
+		case code := <-done:
+			t.Fatalf("the reset answered %d under a pass in flight, want it waiting", code)
+		default:
+		}
+		if calls := rec.Calls(); len(calls) != 0 {
+			t.Fatalf("the reset reached the database under a pass in flight: %v", calls)
+		}
+
+		pass()
+		synctest.Wait()
+		select {
+		case code := <-done:
+			if code != http.StatusInternalServerError {
+				t.Errorf("reset = %d, want the scripted failure's 500", code)
+			}
+		default:
+			t.Fatal("the reset did not run once the pass released the gate")
+		}
+		if len(rec.Calls()) == 0 {
+			t.Error("the reset reached no statement once the gate was free")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		next, err := gate.Shared(ctx)
+		if err != nil {
+			t.Fatalf("the next pass after the reset: %v; want the gate released", err)
+		}
+		next()
+	})
 }
 
 func TestVerbs_ChangingTheSchemaHoldTheGate(t *testing.T) {

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	libconfig "github.com/standards-lab/go-core/config"
@@ -312,44 +313,50 @@ func TestGraph_RootsDropNothing(t *testing.T) {
 const manyRelayPolls = 100 * time.Millisecond
 
 func TestGraph_RelayHeldOffByTheGate(t *testing.T) {
-	cfg := configtest.Config(t)
-	cfg.Messaging.RelayPoll = libconfig.Duration(5 * time.Millisecond)
-	var log syncBuffer
-	a := app.New(cfg, &log)
-	n := a.Nodes()
-	sys, err := a.Graph().Build(n.Relay)
-	if err != nil {
-		t.Fatalf("Build: %v", err)
-	}
-	failed := func() bool { return strings.Contains(log.String(), `msg="messaging failure"`) }
-
-	release, err := sys.Get(n.Gate).Exclusive(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	relay := sys.Get(n.Relay)
-	if err := relay.Start(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	time.Sleep(manyRelayPolls)
-	if failed() {
-		t.Fatalf("the relay reported a failure while the gate was held exclusively:\n%s", log.String())
-	}
-
-	release()
-	deadline := time.Now().Add(5 * time.Second)
-	for !failed() {
-		if time.Now().After(deadline) {
-			t.Fatalf("no relay failure after the gate's release; want the refused connection reported:\n%s", log.String())
+	synctest.Test(t, func(t *testing.T) {
+		cfg := configtest.Config(t)
+		cfg.Messaging.RelayPoll = libconfig.Duration(5 * time.Millisecond)
+		var log syncBuffer
+		a := app.New(cfg, &log)
+		n := a.Nodes()
+		sys, err := a.Graph().Build(n.Relay)
+		if err != nil {
+			t.Fatalf("Build: %v", err)
 		}
-		time.Sleep(time.Millisecond)
-	}
+		t.Cleanup(func() {
+			if err := sys.Get(n.Database).Shutdown(context.Background()); err != nil {
+				t.Errorf("closing the pool: %v", err)
+			}
+		})
+		failed := func() bool { return strings.Contains(log.String(), `msg="messaging failure"`) }
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := relay.Shutdown(ctx); err != nil {
-		t.Errorf("Shutdown = %v, want nil", err)
-	}
+		release, err := sys.Get(n.Gate).Exclusive(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		relay := sys.Get(n.Relay)
+		if err := relay.Start(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := relay.Shutdown(ctx); err != nil {
+				t.Errorf("Shutdown = %v, want nil", err)
+			}
+		})
+		time.Sleep(manyRelayPolls)
+		synctest.Wait()
+		if failed() {
+			t.Fatalf("the relay reported a failure while the gate was held exclusively:\n%s", log.String())
+		}
+
+		release()
+		synctest.Wait()
+		if !failed() {
+			t.Errorf("no relay failure after the gate's release; want the refused connection reported:\n%s", log.String())
+		}
+	})
 }
 
 func TestGraph_SweeperCancelsWithinTheShutdownTimeout(t *testing.T) {

@@ -146,8 +146,8 @@ nothing but the repository root and the color setting.
   conditions — a malformed path id, a malformed query, a malformed body, one whose text is not
   valid Unicode, an oversized body, a domain validation failure, a missing or malformed
   `If-Match`, a stale version, a not-found, a duplicate code, and a transfer cycle — one request
-  each, every response's trace pointer located in Grafana. Resets to the seeded tree first; none of the conditions write a row, so a
-  run never drifts the seed data.
+  each, every response's trace pointer located in Grafana. Resets to the seeded tree first; none of
+  the conditions write a row, so a run never drifts the seed data.
 - **storage** — the service's stored files end to end. The scenario reads the `blobfs` and `app`
   migration sets, two of the schema's three, from the schema status and seeds the `default` state
   additively. It reads acme's logo, revalidates it by its ETag (304), replaces it with another

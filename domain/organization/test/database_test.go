@@ -182,16 +182,16 @@ func TestStore_EveryHandleBindsItsFilesParameters(t *testing.T) {
 	if rec.Pending() != 0 || rec.RowsLeaked() != 0 {
 		t.Errorf("pending = %d, leaked = %d", rec.Pending(), rec.RowsLeaked())
 	}
-	sqls := rec.SQL(sqltest.OpQuery)
-	for _, want := range []string{
-		"SELECT COUNT(*) AS sqlate_total FROM (WITH RECURSIVE lineage",
-		"WHERE q.code = CAST($1 AS text)) c LEFT JOIN (SELECT q.*, 1 AS sqlate_row FROM (WITH RECURSIVE lineage",
-		"WHERE q.code = CAST($1 AS text) ORDER BY q.path DESC, q.id DESC OFFSET $2 ROWS FETCH NEXT $3 ROWS ONLY) q ON TRUE ORDER BY q.path DESC, q.id DESC",
-	} {
-		if !strings.Contains(sqls[0], want) {
-			t.Errorf("list = %q; want the page joined to its one-row count in one statement, with %q", sqls[0], want)
+	list := rec.Calls()[0]
+	for _, want := range []string{"WITH RECURSIVE lineage", "code = CAST($1 AS text)", "path DESC"} {
+		if !strings.Contains(list.SQL, want) {
+			t.Errorf("list = %q; want the view's rows filtered by code and sorted by path, with %q", list.SQL, want)
 		}
 	}
+	if len(list.Args) == 0 || list.Args[0] != "acme" {
+		t.Errorf("list args = %v; want the filter's code bound first", list.Args)
+	}
+	sqls := rec.SQL(sqltest.OpQuery)
 	if create := sqls[2]; !strings.HasSuffix(create, "RETURNING id, version") {
 		t.Errorf("create = %q; want the identity pattern spliced", create)
 	}

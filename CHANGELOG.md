@@ -225,19 +225,23 @@ accumulate under [Unreleased] until the first cut.
   and `password`, `token`, or `creds_file` (`APP_NATS_USER`, `APP_NATS_PASSWORD`,
   `APP_NATS_TOKEN`, `APP_NATS_CREDS_FILE`). More than one form, or a user or password without the
   other, fails startup. The password and the token belong in the secrets layer.
-- The base module's indirect github.com/pierrec/lz4/v4 is v4.1.35, through
-  go-storage/azureblob v0.8.0, from v4.1.28, which its author retracted because `Reader.WriteTo`
-  dropped data after a partial `Read`.
+- The base module's indirect github.com/pierrec/lz4/v4 is v4.1.35, from v4.1.28, through
+  go-storage/azureblob v0.8.0. The author of lz4 retracted v4.1.28 because `Reader.WriteTo` dropped
+  data after a partial `Read`.
 - The request metrics no longer carry `server.address` or `server.port`, which came from the
-  client's `Host` header, and the `http.server.request.body.size` and
+  client's `Host` header, through go-observability v0.5.0. The `http.server.request.body.size` and
   `http.server.response.body.size` histograms are recorded only when the
-  `OTEL_GO_X_HTTP_METRICS_OPTIN` environment variable lists them, comma-separated, through
-  go-observability v0.5.0. The request-duration histogram is still recorded by default.
+  `OTEL_GO_X_HTTP_METRICS_OPTIN` environment variable lists them, comma-separated. The
+  request-duration histogram is still recorded by default.
+- A request's server span carries its query string as `url.query`, through otelhttp v0.73.0, which
+  go-observability v0.5.0 requires. The values of `sig`, `X-Amz-Signature`, `X-Amz-Credential`,
+  `X-Amz-Security-Token`, and `X-Goog-Signature`, the parameters that sign a URL, are replaced with
+  `REDACTED`; every other value is recorded as sent.
 - The development collector batches traces, metrics, and logs with the `queue_batch` processor at
   its defaults, in place of `batch`, which the collector deprecates. A batch is still sent at 8192
   items or after 200 ms.
 - `currency` and `upgrade` also cover each module's `toolchain` line, which `upgrade` removes, and
-  its Go tool modules, such as sqlint, through the `scripts/currency.sh` that sqlate runs.
+  its Go tool modules, such as sqlint, through the `scripts/currency.sh` shared with sqlate.
 - Pins: go-core v0.14.0, from v0.12.0, go-web-sdk v0.20.0, from v0.18.0, go-messaging/nats
   v0.9.0, from v0.3.0, and sqlate v0.8.0 with sqlate/postgres v0.9.0, from v0.7.0 and
   postgres/v0.8.0, in both modules. In the base module, go-messaging v0.9.0 with postgres/v0.7.0,

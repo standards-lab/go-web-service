@@ -85,9 +85,9 @@ image. Everything it sends to the stack crosses the loopback ports the collector
 ### How a signal reaches its backend
 
 Three independent paths run through the collector (`compose/otel-collector/otel-collector.yaml`),
-one per signal, each ending in a different backend. Each batches with the `queue_batch` processor at
-its defaults, which send a batch at 8192 items or after 200 ms, as the deprecated `batch` processor
-it replaces did. Its queue holds ten requests and blocks the receiver while it is full.
+one per signal, each ending in a different backend. Each path batches with the `queue_batch`
+processor at its defaults: the processor sends a batch at 8192 items or after 200 ms, and its queue
+holds ten requests and blocks the receiver while it is full.
 
 **Logs.** `mise run serve` streams its stdout, one JSON line per `slog` record, over a TCP
 connection to the collector's `tcp_log` receiver (port 4319 by default, `OTEL_LOG_PORT` to change

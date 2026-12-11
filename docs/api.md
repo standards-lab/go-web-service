@@ -25,11 +25,11 @@ the one nullable field, pages by number alone. The total is counted in the page'
 statement. A page past the last answers 200 with no items, the same `total`, and `more` false.
 The document listings follow the same contract.
 
-A command's JSON body, in either domain, is decoded strictly as one value of at most 64 KiB. A
-larger body answers 413. A body that is malformed or empty, holds a second value, or names a
-field the command does not declare answers 400, and so does one whose text is not valid Unicode:
-invalid UTF-8, or an unpaired surrogate escape such as `\ud800`. The service refuses that text
-rather than store U+FFFD, the replacement character, in its place.
+A command's JSON body, in either domain, is one value of at most 64 KiB. A larger body answers
+413. A body that is malformed or empty, holds a second value, or names a field the command does
+not declare answers 400. So does a body whose text is not valid Unicode, because it holds invalid
+UTF-8 or an unpaired surrogate escape such as `\ud800`: the service refuses that text rather than
+store U+FFFD, the replacement character, in its place.
 
 The guarded commands (`PUT`, transfer, `DELETE`) take the row's version in `If-Match: "3"`; a
 missing header answers 428 and a stale version 412. Every rejection is an RFC 9457 problem. A

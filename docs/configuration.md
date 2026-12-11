@@ -81,21 +81,21 @@ or updates its stream on start), and, on the owner only, `duplicates` (`APP_NATS
 the stream's deduplication window) and `max_age` (`APP_NATS_MAX_AGE`, its retention, 0 keeping
 every event). An invalid block fails startup, naming it.
 
-The `nats` block's credentials authenticate the connection. None has a default, and the local
-stack's NATS needs none:
+The `nats` block's credentials authenticate the service's connection to NATS. None has a default,
+and the local stack's NATS server needs none.
 
 | Setting | Variable | What it holds |
 |---------|----------|---------------|
 | `user` | `APP_NATS_USER` | the user, set together with `password` |
-| `password` | `APP_NATS_PASSWORD` | the user's password; a secret |
-| `token` | `APP_NATS_TOKEN` | an authentication token; a secret |
+| `password` | `APP_NATS_PASSWORD` | the user's password |
+| `token` | `APP_NATS_TOKEN` | an authentication token |
 | `creds_file` | `APP_NATS_CREDS_FILE` | the path of a NATS credentials file, which holds a user JWT and its NKey seed |
 
-Only one form is allowed: `user` and `password`, `token`, or `creds_file`. Setting more than one,
-counted once every layer and variable is applied, or a `user` or `password` without the other,
-fails startup. `password` and `token` belong in the secrets layer or the environment, never in a
-committed file. A user and password, or a token, carried in `url` takes precedence over `user`,
-`password`, and `token`, and makes the URL a secret too.
+Only one form is allowed: `user` and `password`, `token`, or `creds_file`. Startup fails when the
+merged configuration, environment variables included, sets more than one form, or sets `user` or
+`password` without the other. `password` and `token` are secrets: they belong in the secrets layer
+or the environment, never in a committed file. A user and password, or a token, in `url` takes
+precedence over `user`, `password`, and `token`, and makes the URL a secret too.
 
 The compose file honors `POSTGRES_PORT` for the Postgres container's published port,
 `AZURITE_BLOB_PORT` for Azurite's, and `NATS_PORT` for NATS's, but the service does not read
